@@ -38,7 +38,7 @@ the source file.
   whose residual is minimized at zero shift by more than a factor of thirteen.
 - Repeat readings at one timestamp become their median, and timestamps whose
   readings spread by more than one degree are dropped (four groups).
-- Result: 354 nightly epochs. Training is everything before Julian-calendar
+- Result: 354 epochs, one per distinct observation time, on 231 nights. Training is everything before Julian-calendar
   1 January 1594 (268 epochs); the 86 epochs of the 1594, 1595, 1596 and 1600
   campaigns (5, 54, 20 and 7 epochs) are held out.
 

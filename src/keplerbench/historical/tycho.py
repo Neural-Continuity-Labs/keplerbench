@@ -82,7 +82,7 @@ def sha256(path: Path) -> str:
 
 
 def reduce_pafko(xls_path: Path) -> list[dict[str, object]]:
-    """Reduce the transcription to nightly epochs with the pilot's split."""
+    """Reduce the transcription to epochs, one per distinct timestamp, with the pilot's split."""
 
     return reduce_pafko_with_info(xls_path)[0]
 

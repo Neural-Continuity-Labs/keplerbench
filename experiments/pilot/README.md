@@ -37,7 +37,7 @@ The pilot reads the table rebuilt by `keplerbench fetch-historical` through `pil
 
 ### Loss
 
-Every fitted row in Table 2 uses the Huber loss with a scale of 5 arcmin, just above Tycho's repeat scatter of 2 to 4 arcmin, so honest observations enter quadratically and gross errors linearly. Nothing is deleted for the headline. Linear models are fitted by iteratively reweighted least squares (IRLS), the Keplerian model passes the loss to `scipy.optimize.least_squares`, and the Gaussian process is robustified as described in its own paragraph.
+Every fitted row in Table 2 uses the Huber loss with a scale of 5 arcmin, just above the 2 to 4 arcmin residuals that honest observations leave against a good orbit (repeat readings at one time scatter by only about 0.3 arcmin), so honest observations enter quadratically and gross errors linearly. Nothing is deleted for the headline. Linear models are fitted by iteratively reweighted least squares (IRLS), the Keplerian model passes the loss to `scipy.optimize.least_squares`, and the Gaussian process is robustified as described in its own paragraph.
 
 ### Oracle
 
