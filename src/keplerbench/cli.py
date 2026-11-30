@@ -117,7 +117,9 @@ def main(argv: list[str] | None = None) -> None:
             "split_jd": float(julian_calendar_to_jd(SPLIT_YEAR, 1, 1)),
             "source_url": PAFKO_URL, "source": str(xls), "source_sha256": sha256(xls),
             "output": str(args.output), "output_sha256": sha256(args.output),
-            "reduction": ("jd = column 14 + 1721048.0; median of repeat readings at each timestamp; timestamps whose "
+            "reduction": ("jd = column 14 + 1721048.0, then a per-reading morning or evening assignment from the Day and "
+                          "Time strings (-12, 0, +12 or +24 hours; see keplerbench.historical.tycho); "
+                          "median of repeat readings at each timestamp; timestamps whose "
                           "readings spread by more than one degree dropped; train before Julian-calendar "
                           f"1 January {SPLIT_YEAR}, held out from then on"),
             "keplerbench_version": __version__,
