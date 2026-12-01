@@ -17,37 +17,52 @@ Reduction:
   Julian-calendar date at Pafko's hour (column 12) and minute (column 13) read
   as a civil hour after MIDNIGHT (Pafko's decimal-date column applies the
   Gregorian shift twice and is not used);
+* dates written from 1598 on are Gregorian and move 10 days earlier
+  (calendar, below);
 * each reading then gets a morning or evening assignment (see below), a shift
-  of -12, 0, +12 or +24 hours added to the stamped Julian day;
+  of -12, 0, +12 or +24 hours added to the stamped Julian day, or is excluded
+  when the text and the date structure cannot decide it;
 * repeat readings at one (shifted) timestamp become their median, and
   timestamps whose readings spread by more than one degree are dropped;
 * the split is chronological, training before Julian-calendar 1 January 1594
   and held out from then on.
 
+Calendar (``gregorian_correction``). Denmark kept the Julian calendar until
+1700. Tycho left Denmark in 1597 and observed in Bohemia from 1599, which had
+used the Gregorian calendar since 1584, so the dates written there are
+Gregorian. Pafko's day count converts every written date as Julian. The
+release has no observations from 1597 to 1599, so in practice the rule moves
+the 1600 readings 10 days earlier.
+
 Morning and evening (``assign_time_shifts``). Tycho wrote most hours as
 evening hours counted from noon, so "H.6 M.14" is usually 18:14, but Pafko's
-day count reads every hour as a morning hour. The rule, applied per reading
-from the Day and Time strings (columns 2 and 3) and Pafko's hour:
+day count reads every hour as a morning hour. The rule uses the Day and Time
+strings (columns 2 and 3), Pafko's hour, the written date and the stamped
+times of the other readings, and no ephemeris:
 
 1. no hour (column 12 empty): kept as stamped (00:00 of the written date),
    since no hour is written to correct;
 2. morning marker (MANE, A.M.): kept, except that an hour of 12 or more is
    counted from the previous noon and moves 12 hours earlier;
 3. evening marker (VESPERI, AD VESPERAS, P.M.; not P.M.N.): +12 hours;
-4. unmarked, hour 6 or more: +12 hours;
-5. unmarked, hour 5 or less, with an unmarked reading of hour 6 or more under
-   the same written date at most 2 hours later on the clock (the session runs
-   on from the evening twilight): +12 hours;
-6. unmarked, hour 5 or less, with an unmarked reading of hour 6 or more
-   anywhere else under the same written date (the night is dated by its
-   evening, noon to noon): +24 hours;
-7. unmarked, hour 5 or less, otherwise: kept (morning of the written date);
-8. visibility veto, unmarked readings only: when the assignment puts Mars
-   below the horizon of Hven and the stamped time does not, the stamped time
-   is kept. This uses a low-precision mean-element ephemeris and decides the
-   horizon only, a degree-level question; it changes 23 morning readings at
-   hours 6 to 8 in autumn and winter, when Mars rises before the Sun.
+4. unmarked, hour 9 or more: +12 hours (no morning-marked reading has an hour
+   from 8 to 11);
+5. unmarked, hours 6 to 8, the hours at which Tycho observed both in the
+   morning and in the evening: +12 hours if the same written date has an
+   unmarked reading of hour 9 or more; otherwise decided by the marked
+   readings at hours 5 to 8 within 30 days (all morning: kept; all evening:
+   +12 hours); with none, or with both kinds, excluded;
+6. unmarked, hour 5 or less, with an evening reading of rule 4 or 5 under the
+   same written date at most 2 hours later on the clock (a session starting in
+   twilight): +12 hours;
+7. unmarked, hour 5 or less, with such an evening reading elsewhere under the
+   same written date (the night is dated by its evening, noon to noon): +24
+   hours;
+8. unmarked, hour 5 or less, with an excluded reading of hours 6 to 8 under
+   the same written date: excluded; otherwise kept (morning of the written
+   date).
 
+Excluded readings are counted in the sidecar as "ambiguous time of day".
 The evidence for each branch is tabulated in docs/historical.md.
 """
 
@@ -107,114 +122,98 @@ def julian_calendar_year(jd: float) -> int:
     return c - 4716 if month > 2 else c - 4715
 
 
-HVEN_LAT_DEG = 55.9070
 MORNING_MARKER = re.compile(r"\bMANE\b|A\.\s*M\.")
 EVENING_MARKER = re.compile(r"VESPER|P\.\s*M\.(?!\s*N)")
 CONTIGUOUS_HOURS = 2.0
+EVENING_FROM_HOUR = 9.0          # no morning-marked reading has an hour from 8 to 11
+OVERLAP_HOURS = (6.0, 8.0)       # unmarked hours that can be a morning or an evening
+CONTEXT_HOURS = (5.0, 8.0)       # marked readings used as campaign context for the overlap
+CONTEXT_DAYS = 30.0
+GREGORIAN_FROM_YEAR = 1598       # Tycho left Denmark in 1597; Bohemia was Gregorian
+GREGORIAN_OFFSET_DAYS = 10.0
+AMBIGUOUS = "ambiguous time of day (excluded)"
 
 
-def classify_reading(day_text: str, time_text: str, hour: float, evening_hours_same_date) -> tuple[float, str]:
-    """Shift in days and the rule that sets it, from the text alone (rules 1 to 7 of the module docstring).
-
-    `evening_hours_same_date` lists Pafko's hours of the unmarked readings of hour 6 or more
-    under the same written date.
-    """
-
+def _marker(day_text, time_text):
     text = f"{day_text or ''} | {time_text or ''}".upper()
-    if hour is None or not np.isfinite(hour):
-        return 0.0, "no hour"
     if MORNING_MARKER.search(text):
-        return (-0.5, "morning marker, hour 12 or more") if hour >= 12 else (0.0, "morning marker")
+        return "morning"
     if EVENING_MARKER.search(text):
-        return 0.5, "evening marker"
-    if hour >= 6:
-        return 0.5, "unmarked, hour 6 or more"
-    later = [h - hour for h in evening_hours_same_date]
-    if later and min(later) <= CONTIGUOUS_HOURS:
-        return 0.5, "unmarked, hour 5 or less, contiguous with the evening"
-    if later:
-        return 1.0, "unmarked, hour 5 or less, after the evening of the same date"
-    return 0.0, "unmarked, hour 5 or less, alone"
-
-
-def mars_altitude_deg(jd_local):
-    """Approximate altitude of Mars at Hven (degrees) at a local solar time given as a Julian day.
-
-    Low precision (about a degree): JPL mean elements of Mars and the Earth-Moon barycentre
-    with their secular rates, precession as a shift in ecliptic longitude, and the hour angle
-    taken from local apparent solar time. It only answers whether Mars was above the horizon.
-    """
-
-    jd = np.asarray(jd_local, dtype=float)
-    T = (jd - 2451545.0) / 36525.0
-    deg = np.pi / 180.0
-
-    def helio(a, e, inc, L, varpi, node):
-        M = np.mod((L - varpi) * deg + np.pi, 2 * np.pi) - np.pi
-        E = M.copy()
-        for _ in range(8):
-            E = E - (E - e * np.sin(E) - M) / (1 - e * np.cos(E))
-        x, y = a * (np.cos(E) - e), a * np.sqrt(1 - e * e) * np.sin(E)
-        w, O, i = (varpi - node) * deg, node * deg, inc * deg
-        x1, y1 = np.cos(w) * x - np.sin(w) * y, np.sin(w) * x + np.cos(w) * y
-        return np.stack([np.cos(O) * x1 - np.sin(O) * np.cos(i) * y1,
-                         np.sin(O) * x1 + np.cos(O) * np.cos(i) * y1,
-                         np.sin(i) * y1])
-
-    mars = helio(1.52371034 + 0.00001847 * T, 0.09339410 + 0.00007882 * T, 1.84969142 - 0.00813131 * T,
-                 -4.55343205 + 19140.30268499 * T, -23.94362959 + 0.44441088 * T, 49.55953891 - 0.29257343 * T)
-    earth = helio(1.00000261 + 0.00000562 * T, 0.01671123 - 0.00004392 * T, -0.00001531 - 0.01294668 * T,
-                  100.46457166 + 35999.37244981 * T, 102.93768193 + 0.32327364 * T, 0.0 * T)
-    precession = 1.396971 * T * deg
-    eps = (23.439291 - 0.0130042 * T) * deg
-
-    def ra_dec(v):
-        lon = np.arctan2(v[1], v[0]) + precession
-        lat = np.arctan2(v[2], np.hypot(v[0], v[1]))
-        ra = np.arctan2(np.sin(lon) * np.cos(eps) - np.tan(lat) * np.sin(eps), np.cos(lon))
-        dec = np.arcsin(np.sin(lat) * np.cos(eps) + np.cos(lat) * np.sin(eps) * np.sin(lon))
-        return ra, dec
-
-    ra_sun, _ = ra_dec(-earth)
-    ra_mars, dec_mars = ra_dec(mars - earth)
-    local_hour = np.mod(jd + 0.5, 1.0) * 24.0
-    hour_angle = (local_hour - 12.0) * 15.0 * deg + ra_sun - ra_mars
-    phi = HVEN_LAT_DEG * deg
-    return np.degrees(np.arcsin(np.sin(phi) * np.sin(dec_mars) + np.cos(phi) * np.cos(dec_mars) * np.cos(hour_angle)))
+        return "evening"
+    return None
 
 
 def assign_time_shifts(day_text, time_text, hour, date_key, jd_stamped) -> tuple[np.ndarray, list[str]]:
     """Per-reading shift in days (to add to the stamped Julian day) and the rule that set it.
 
-    Rules 1 to 7 come from `classify_reading`; rule 8, the visibility veto, keeps the stamped
-    time of an unmarked reading when the shifted time puts Mars below the horizon of Hven and
-    the stamped time does not.
+    Uses only the Day and Time strings, Pafko's hour, the written date and the
+    stamped time of the other readings; no ephemeris. Readings that these
+    cannot decide get a NaN shift and the reason AMBIGUOUS, and are excluded
+    from the epoch table. The rules are listed in the module docstring.
     """
 
     hour = np.asarray(hour, dtype=float)
     jd_stamped = np.asarray(jd_stamped, dtype=float)
     n = len(hour)
-    evening_hours: dict[object, list[float]] = defaultdict(list)
+    marker = [_marker(day_text[i], time_text[i]) for i in range(n)]
+    timed = np.isfinite(hour)
+    unmarked = np.array([m is None for m in marker]) & timed
+    by_date: dict[object, list[int]] = defaultdict(list)
     for i in range(n):
-        text = f"{day_text[i] or ''} | {time_text[i] or ''}".upper()
-        if np.isfinite(hour[i]) and hour[i] >= 6 and not MORNING_MARKER.search(text) and not EVENING_MARKER.search(text):
-            evening_hours[date_key[i]].append(float(hour[i]))
-    shifts = np.zeros(n)
-    reasons: list[str] = []
+        by_date[date_key[i]].append(i)
+    context = np.array([m is not None for m in marker]) & timed & (hour >= CONTEXT_HOURS[0]) & (hour <= CONTEXT_HOURS[1])
+    is_morning = np.array([m == "morning" for m in marker])
+
+    shifts = np.full(n, np.nan)
+    reasons = [""] * n
+    # rules 1 to 4: no hour, markers, unmarked from hour 9
     for i in range(n):
-        shift, reason = classify_reading(day_text[i], time_text[i], hour[i], evening_hours.get(date_key[i], []))
-        shifts[i] = shift
-        reasons.append(reason)
-    unmarked = np.array([r.startswith("unmarked") for r in reasons])
-    moved = unmarked & (shifts != 0.0)
-    if moved.any():
-        alt_new = mars_altitude_deg(jd_stamped + shifts)
-        alt_old = mars_altitude_deg(jd_stamped)
-        veto = moved & (alt_new <= 0.0) & (alt_old > 0.0)
-        for i in np.where(veto)[0]:
-            shifts[i] = 0.0
-            reasons[i] = "unmarked, kept by the visibility veto"
+        if not timed[i]:
+            shifts[i], reasons[i] = 0.0, "no hour"
+        elif marker[i] == "morning":
+            shifts[i], reasons[i] = ((-0.5, "morning marker, hour 12 or more") if hour[i] >= 12
+                                     else (0.0, "morning marker"))
+        elif marker[i] == "evening":
+            shifts[i], reasons[i] = 0.5, "evening marker"
+        elif hour[i] >= EVENING_FROM_HOUR:
+            shifts[i], reasons[i] = 0.5, "unmarked, hour 9 or more"
+    # rule 5: unmarked hours 6 to 8
+    for i in np.where(unmarked & (hour >= OVERLAP_HOURS[0]) & (hour <= OVERLAP_HOURS[1]))[0]:
+        if any(unmarked[j] and hour[j] >= EVENING_FROM_HOUR for j in by_date[date_key[i]]):
+            shifts[i], reasons[i] = 0.5, "unmarked, hours 6 to 8, evening session of the same date"
+            continue
+        near = context & (np.abs(jd_stamped - jd_stamped[i]) <= CONTEXT_DAYS)
+        n_morning, n_evening = int((near & is_morning).sum()), int((near & ~is_morning).sum())
+        if n_morning and not n_evening:
+            shifts[i], reasons[i] = 0.0, "unmarked, hours 6 to 8, campaign observed in the morning"
+        elif n_evening and not n_morning:
+            shifts[i], reasons[i] = 0.5, "unmarked, hours 6 to 8, campaign observed in the evening"
+        else:
+            reasons[i] = AMBIGUOUS
+    # rules 6 to 8: unmarked hours 0 to 5, from the readings of hour 6 or more under the same date
+    for i in np.where(unmarked & (hour <= 5))[0]:
+        others = [j for j in by_date[date_key[i]] if unmarked[j] and hour[j] >= OVERLAP_HOURS[0]]
+        evening = [hour[j] for j in others if shifts[j] == 0.5]
+        if any(np.isnan(shifts[j]) for j in others):
+            reasons[i] = AMBIGUOUS
+        elif evening and min(h - hour[i] for h in evening) <= CONTIGUOUS_HOURS:
+            shifts[i], reasons[i] = 0.5, "unmarked, hour 5 or less, contiguous with the evening"
+        elif evening:
+            shifts[i], reasons[i] = 1.0, "unmarked, hour 5 or less, after the evening of the same date"
+        else:
+            shifts[i], reasons[i] = 0.0, "unmarked, hour 5 or less, no evening that date"
     return shifts, reasons
+
+
+def gregorian_correction(written_year) -> np.ndarray:
+    """Days to add to the stamped Julian day for dates written in the Gregorian calendar.
+
+    Every written date from GREGORIAN_FROM_YEAR on was recorded in Bohemia,
+    which used the Gregorian calendar, and Pafko converted it as a Julian date.
+    """
+
+    year = np.asarray(written_year, dtype=float)
+    return np.where(year >= GREGORIAN_FROM_YEAR, -GREGORIAN_OFFSET_DAYS, 0.0)
 
 
 def fetch_pafko(cache_dir: Path = DEFAULT_CACHE, url: str = PAFKO_URL) -> Path:
@@ -262,7 +261,11 @@ def reduce_pafko_with_info(xls_path: Path) -> tuple[list[dict[str, object]], dic
     hour = pd.to_numeric(sub[12], errors="coerce").to_numpy(dtype=float)
     date_key = list(zip(sub[8], sub[9], sub[10]))
     shifts, reasons = assign_time_shifts(text(2), text(3), hour, date_key, jd_raw)
-    jd_raw = jd_raw + shifts
+    written_year = pd.to_numeric(sub[8], errors="coerce").to_numpy(dtype=float)
+    calendar = gregorian_correction(written_year)
+    keep = np.isfinite(shifts)
+    jd_raw = (jd_raw + shifts + calendar)[keep]
+    dec_raw = dec_raw[keep]
 
     groups: dict[float, list[int]] = defaultdict(list)
     for index, key in enumerate(np.round(jd_raw, 5)):
@@ -287,7 +290,9 @@ def reduce_pafko_with_info(xls_path: Path) -> tuple[list[dict[str, object]], dic
     info = {"n_raw_rows": int(ok.sum()), "n_dropped_spread": dropped, "n_epochs": len(rows),
             "n_dates": len({julian_calendar_date(row["jd"]) for row in rows}),
             "n_nights": len({int(np.floor(row["jd"])) for row in rows}),
-            "time_assignment": reason_counts}
+            "time_assignment": reason_counts,
+            "n_ambiguous_time_of_day": int((~keep).sum()),
+            "n_gregorian_dates": int((calendar != 0.0).sum())}
     return rows, info
 
 

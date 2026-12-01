@@ -23,7 +23,7 @@ reports its SHA-256 (the copy used for the paper hashes to
 used in the paper's pilot, together with a sidecar
 `mars_declinations.meta.json` that records the source checksum, the reduction
 counts and the split, and no declinations. The committed file
-`data/historical/mars_split.csv` lists the 356 epochs by Julian day with their
+`data/historical/mars_split.csv` lists the 340 epochs by Julian day with their
 split label and no declinations, so the split is fixed and checkable without
 the source file.
 
@@ -34,91 +34,112 @@ the source file.
 - The stamped Julian day is column 14 plus 1721048.0. This reproduces the
   written Julian-calendar date at Pafko's hour and minute (columns 12 and 13);
   Pafko's decimal-date column applies the Gregorian shift twice and runs about
-  ten days late, so it is not used. The whole-day convention was checked
-  against unfitted modern orbital elements, whose residual is minimized at
-  zero shift by more than a factor of ten.
+  ten days late, so it is not used.
+- Dates written from 1598 on are Gregorian and move 10 days earlier (calendar,
+  below).
 - Pafko's day count reads every written hour as an hour after midnight, but
   most of Tycho's hours are evening hours counted from noon ("H.6 M.14" is
   usually 18:14). Each reading therefore gets a morning or evening assignment,
   a shift of -12, 0, +12 or +24 hours, from its Day and Time strings (columns
-  2 and 3) and Pafko's hour (rule and evidence below).
+  2 and 3), Pafko's hour and the structure of the written dates, or is
+  excluded when these cannot decide it (rule and check below).
 - Repeat readings at one timestamp become their median, and timestamps whose
-  readings spread by more than one degree are dropped (four groups).
-- Result: 356 epochs, one per distinct observation time, on 230 civil dates
-  and 228 noon-to-noon nights. Training is everything before Julian-calendar
-  1 January 1594 (268 epochs on 174 dates); the 88 epochs of the 1594, 1595,
-  1596 and 1600 campaigns (5, 56, 20 and 7 epochs, on 56 dates) are held out.
-  Minutes are present in the Time string of most readings but Pafko's minute
-  column is empty for 759 of the 894 timed readings, so an epoch groups the
-  readings of one written hour.
+  readings spread by more than one degree are dropped (three groups).
+- Result: 870 of the 923 readings are kept, 53 are excluded as of ambiguous
+  time of day, and the kept readings form 340 epochs, one per distinct
+  observation time, on 217 civil dates and 215 noon-to-noon nights. Training
+  is everything before Julian-calendar 1 January 1594 (254 epochs on 163
+  dates); the 86 epochs of the 1594, 1595, 1596 and 1600 campaigns (4, 55, 20
+  and 7 epochs, on 54 dates) are held out. Minutes are present in the Time
+  string of most readings, but Pafko's minute column is empty for 759 of the
+  894 timed readings, so an epoch groups the readings of one written hour.
+
+### Calendar
+
+Denmark kept the Julian calendar until 1700, so the observations from Hven
+are Julian dates. Tycho left Denmark in 1597 and observed in Bohemia
+(Benatky, then Prague) from 1599, and Bohemia had used the Gregorian calendar
+since 1584, so the dates written there are Gregorian. Pafko's day count
+converts every written date as Julian. Every written date from 1598 on is
+therefore moved 10 days earlier before the Julian day is formed. The release
+has no observations from 1597 to 1599, so the rule moves exactly the seven
+readings of 1600. The rule is set by the observing place alone. After the
+fact, the unfitted modern elements agree with it: the absolute residual of
+the seven readings falls from 22 to 73 arcmin to 1.5 to 5.6.
 
 ### Morning and evening
 
-The rule, applied per reading in this order (`assign_time_shifts` in
-`keplerbench.historical.tycho`):
+The rule (`assign_time_shifts` in `keplerbench.historical.tycho`) uses the
+text, the hour, the written date and the stamped times of the other
+readings, and no ephemeris:
 
 1. No hour in column 12: kept as stamped (00:00 of the written date), since
    there is no written hour to correct.
 2. Morning marker (MANE, A.M.): kept; an hour of 12 or more is counted from
    the previous noon and moves 12 hours earlier.
 3. Evening marker (VESPERI, AD VESPERAS, P.M., but not P.M.N.): +12 hours.
-4. Unmarked, hour 6 or more: +12 hours.
-5. Unmarked, hour 5 or less, with an unmarked reading of hour 6 or more under
-   the same written date at most two clock hours later (an evening session
-   that starts in twilight): +12 hours.
-6. Unmarked, hour 5 or less, with an unmarked reading of hour 6 or more
-   elsewhere under the same written date: +24 hours, because Tycho dated a
-   night by its evening (noon to noon) and returned to hours after midnight
-   once past it.
-7. Unmarked, hour 5 or less, otherwise: kept (morning of the written date).
-8. Visibility veto, unmarked readings only: if the assignment puts Mars below
-   the horizon of Hven while the stamped time does not, the stamped time is
-   kept. The check uses a low-precision mean-element ephemeris and decides
-   only whether Mars was up, a degree-level question with a wide margin (the
-   vetoed readings have Mars at least 8 degrees up at the stamped time and at
-   least 3.7 degrees down after the shift). It applies to 23 readings at
-   hours 6 to 8 on autumn and winter mornings when Mars was a morning object,
-   which no text marker identifies.
+4. Unmarked, hour 9 or more: +12 hours. No morning-marked reading has an hour
+   from 8 to 11.
+5. Unmarked, hours 6 to 8, where Tycho observed both in the morning and in
+   the evening: +12 hours if the same written date has an unmarked reading of
+   hour 9 or more (one evening session). Otherwise the marked readings at
+   hours 5 to 8 within 30 days decide: all morning, kept; all evening, +12
+   hours. With none, or with both kinds, the reading is excluded.
+6. Unmarked, hour 5 or less, with an evening reading of rule 4 or 5 under the
+   same written date at most two clock hours later (a session that starts in
+   twilight): +12 hours.
+7. Unmarked, hour 5 or less, with such an evening reading elsewhere under the
+   same written date: +24 hours, because Tycho dated a night by its evening
+   (noon to noon) and returned to hours after midnight once past it.
+8. Unmarked, hour 5 or less, with an excluded reading of hours 6 to 8 under
+   the same written date: excluded. Otherwise kept (morning of the written
+   date).
 
-Evidence, at reading level, against the unfitted modern elements of the pilot
-oracle (median absolute residual in arcmin, gross errors above 60 arcmin
-excluded). The raw columns score each candidate shift directly. The oracle
-itself drifts by several arcmin from season to season (about +6 in May 1591,
+The excluded readings are counted in the sidecar
+(`n_ambiguous_time_of_day`) and in `time_assignment`.
+
+### Check of the rule after the fact
+
+The rule was not tuned per reading on any ephemeris. As a check of the whole
+rule, the table below scores every branch against the unfitted modern
+elements of the pilot oracle (median absolute residual in arcmin at reading
+level, gross errors above 60 arcmin excluded) for each candidate shift. The
+oracle drifts by several arcmin from season to season (about +6 in May 1591,
 about -4.5 in August 1593), which is the size of a half-day effect, so the
 anchored columns subtract from each reading the median residual of the
-marked readings (as assigned) within 30 days, itself excluded, and are
-computed where at least three such readings exist. The last column is the
-fraction of readings with Mars above the horizon at the assigned time.
+marked readings (as assigned) within 30 days, itself excluded, where at least
+three exist. The last column is the fraction of readings with Mars above the
+horizon of Hven at the assigned time.
 
 | Rule | Readings | Assigned | Raw -12 h | Raw 0 | Raw +12 h | Raw +24 h | Anchored n | Anchored -12 h | Anchored 0 | Anchored +12 h | Anchored +24 h | Mars up |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | morning marker | 189 | 0 | 2.76 | **2.35** | 4.83 | 6.99 | 185 | 2.67 | **0.57** | 2.71 | 4.43 | 0.99 |
 | morning marker, hour 12 or more | 5 | -12 h | 6.05 | 8.09 | 10.14 | 12.20 | 4 | **0.66** | 2.70 | 4.75 | 6.81 | 1.00 |
-| evening marker | 324 | +12 h | 5.10 | 3.29 | **2.27** | 2.78 | 314 | 3.76 | 2.02 | **0.69** | 1.82 | 1.00 |
-| unmarked, hour 6 or more | 277 | +12 h | 6.57 | 4.62 | **2.23** | 4.79 | 215 | 4.86 | 2.90 | **1.15** | 2.37 | 1.00 |
-| unmarked, kept by the visibility veto | 23 | 0 | 5.38 | **1.34** | 6.92 | 12.92 | 17 | 4.60 | **1.27** | 4.79 | 9.43 | 1.00 |
-| unmarked, hour 5 or less, contiguous with the evening | 13 | +12 h | 5.98 | 2.85 | **0.56** | 3.68 | 12 | 6.65 | 3.52 | **0.39** | 2.97 | 1.00 |
-| unmarked, hour 5 or less, after the evening of the same date | 33 | +24 h | 5.38 | 3.24 | 2.36 | **1.93** | 18 | 7.78 | 5.34 | 2.39 | **0.69** | 1.00 |
-| unmarked, hour 5 or less, alone | 30 | 0 | 5.13 | 3.47 | 2.62 | 2.02 | 22 | 1.53 | **0.80** | 2.22 | 3.57 | 0.97 |
+| evening marker | 324 | +12 h | 5.06 | 3.29 | **2.27** | 2.78 | 314 | 3.76 | 2.02 | **0.69** | 1.82 | 1.00 |
+| unmarked, hour 9 or more | 137 | +12 h | 4.79 | 4.42 | **3.10** | 4.14 | 119 | 4.15 | 2.16 | **1.29** | 2.58 | 0.99 |
+| unmarked, hours 6 to 8, evening session of the same date | 25 | +12 h | 5.51 | 3.83 | 2.52 | 1.33 | 25 | 3.83 | 2.37 | **0.66** | 1.30 | 0.96 |
+| unmarked, hours 6 to 8, campaign observed in the evening | 67 | +12 h | 8.94 | 3.48 | **1.42** | 6.26 | 65 | 11.08 | 5.33 | **0.83** | 2.98 | 1.00 |
+| unmarked, hours 6 to 8, campaign observed in the morning | 20 | 0 | 4.03 | **1.17** | 6.84 | 12.26 | 14 | 3.46 | **1.09** | 3.79 | 6.60 | 1.00 |
+| unmarked, hour 5 or less, contiguous with the evening | 12 | +12 h | 5.98 | 2.85 | **0.52** | 3.63 | 12 | 6.65 | 3.52 | **0.39** | 2.97 | 1.00 |
+| unmarked, hour 5 or less, after the evening of the same date | 30 | +24 h | 5.05 | 2.94 | 2.24 | **1.91** | 15 | 5.37 | 3.75 | 2.12 | **0.47** | 1.00 |
+| unmarked, hour 5 or less, no evening that date | 32 | 0 | 5.18 | 3.54 | 2.52 | 2.18 | 24 | 1.68 | **0.95** | 2.36 | 3.45 | 0.97 |
 | no hour | 29 | 0 | 7.93 | **2.01** | 5.03 | 7.57 | 8 | 10.12 | 3.62 | 3.57 | 5.48 | 0.45 |
+| ambiguous time of day | 53 | excluded | 15.46 | 7.70 | 0.99 | 7.79 | 10 | 5.22 | 3.67 | 2.58 | 0.86 | |
 
-Every branch with a shift is chosen by the anchored residual and agrees with
-the visibility of Mars; +12 hours on an unmarked hour of 1 to 5 would put
-most of those readings in daylight. The weakest branch is the last unmarked
-one: the anchored residual (22 readings) favours the stamped morning, while
-the raw residual of the eight readings of July 1593 with no marked reading
-within 30 days leans towards +24 hours, so those eight remain uncertain by
-a day. The readings without an hour are left at 00:00 of the written date;
-for the few marked as evening this is most of a day early, and nothing in
-the record says by how much. Over all 923 readings the raw median falls from
-3.41 arcmin as stamped to 2.26 as assigned.
+Every assigned branch agrees with the anchored check and keeps Mars above
+the horizon. Most excluded readings would have been evening ones (Mars is up
+for 94 percent of them at +12 hours and for 6 percent as stamped); 40 of the
+53 are from 1592, whose unmarked hours 6 to 8 have no marked reading within
+30 days, so the 1592 campaign keeps one epoch. The weakest kept branch is the
+last unmarked one: the anchored residual favours the stamped morning, while
+the raw residual of the July 1593 readings, which have no marked reading
+within 30 days, leans towards +24 hours. The readings without an hour are left
+at 00:00 of the written date; for the few marked as evening this is most of
+a day early. Over the 870 kept readings the raw median is 2.33 arcmin, against
+3.41 for all 923 readings as stamped.
 
-The previous release, which read every hour as a morning hour, had 354
-epochs on 223 written dates. The assignment moves the stamped times of most
-epochs, splits three groups in which a morning and an evening reading of the
-same written hour had been merged, and merges one pair in which an hour 13
-and an hour 1 of the same night had been kept apart. No reading crosses the
-1594 split.
+The release before this correction read every hour as a morning hour and
+every date as Julian, and had 354 epochs on 223 written dates.
 
 ### What the record contains
 
@@ -133,15 +154,15 @@ and the record's noise floor is taken as 2 arcmin.
 
 Against unfitted modern orbital elements the record has a median residual of
 about 2.4 arcmin, an altitude-dependent bias consistent with refraction
-(Spearman rho of -0.17 between residual and transit altitude), 18 gross errors
-above 60 arcmin, and a 1600 tail that both the modern elements and the fitted
-orbit miss by 22 to 73 arcmin. A six-parameter Keplerian orbit fitted to the
-training years does slightly better than the unfitted modern elements on the
-held-out years (1.33 against 2.81 arcmin); with declination alone, the orbit
-scale and the phase are nearly interchangeable (their fitted values correlate
-at 0.98). Before the morning and evening assignment of the reduction, the
-fitted orbit trailed the modern elements held out (13.31 against 3.48 arcmin);
-that gap was the 12 hour timestamp error. These facts are the reason the paper fixes a
+(Spearman rho of -0.19 between residual and transit altitude) and 16 gross
+errors above 60 arcmin, all in the training years. A six-parameter Keplerian
+orbit fitted to the training years does slightly better than the unfitted
+modern elements on the held-out years (1.24 against 2.59 arcmin); with
+declination alone, the orbit scale and the phase are nearly interchangeable
+(their fitted values correlate at 0.98). Before the morning and evening
+assignment and the Gregorian correction of 1600, the fitted orbit trailed the
+modern elements held out (13.31 against 3.48 arcmin); that gap was the 12
+hour timestamp error. These facts are the reason the paper fixes a
 noise floor and asks entries to state their uncertainty. Each of them is
 computed by the pilot and documented, with the key of the results file that
 holds it, in [`../experiments/pilot/README.md`](../experiments/pilot/README.md).
