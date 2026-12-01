@@ -6,8 +6,8 @@ authors:
   - family-names: "Malhotra"
     given-names: "Akash"
     affiliation: "Universite Paris-Saclay"
-version: 0.3.0
-date-released: 2026-10-25
+version: 0.3.1
+date-released: 2026-12-01
 license: MIT
 preferred-citation:
   type: conference-paper
