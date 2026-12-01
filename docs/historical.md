@@ -132,14 +132,16 @@ and the record's noise floor is taken as 2 arcmin.
 ### Known structure in the residuals
 
 Against unfitted modern orbital elements the record has a median residual of
-about 3.5 arcmin, an altitude-dependent bias consistent with refraction
-(Spearman rho of -0.19 between residual and transit altitude), 18 gross errors
-above 60 arcmin, and a campaign-to-campaign offset that neither the altitude
-term nor the gross errors explain. A six-parameter Keplerian orbit fitted to the
-training years absorbs part of this structure and trails the unfitted modern
-elements on the held-out years (13.31 against 3.48 arcmin); with declination
-alone, the orbit scale and the phase are also nearly interchangeable (their
-fitted values correlate at 0.98). These facts are the reason the paper fixes a
+about 2.4 arcmin, an altitude-dependent bias consistent with refraction
+(Spearman rho of -0.17 between residual and transit altitude), 18 gross errors
+above 60 arcmin, and a 1600 tail that both the modern elements and the fitted
+orbit miss by 22 to 73 arcmin. A six-parameter Keplerian orbit fitted to the
+training years does slightly better than the unfitted modern elements on the
+held-out years (1.33 against 2.81 arcmin); with declination alone, the orbit
+scale and the phase are nearly interchangeable (their fitted values correlate
+at 0.98). Before the morning and evening assignment of the reduction, the
+fitted orbit trailed the modern elements held out (13.31 against 3.48 arcmin);
+that gap was the 12 hour timestamp error. These facts are the reason the paper fixes a
 noise floor and asks entries to state their uncertainty. Each of them is
 computed by the pilot and documented, with the key of the results file that
 holds it, in [`../experiments/pilot/README.md`](../experiments/pilot/README.md).
