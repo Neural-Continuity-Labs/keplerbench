@@ -16,6 +16,7 @@ of the residuals in bits, that length summed over the data points, the
 complexity of the expression in bits, the fit error, and the expression.
 """
 import argparse
+import importlib.metadata
 import json
 import os
 import shutil
@@ -65,7 +66,7 @@ def main():
         "input": inp.name, "tag": args.tag,
         "bf_try_time": args.bf_time, "nn_epochs": args.nn_epochs,
         "ops_file": args.ops, "polyfit_deg": args.polyfit_deg,
-        "aifeynman_version": getattr(aifeynman, "__version__", "2.0.7"),
+        "aifeynman_version": importlib.metadata.version("aifeynman"),  # the module's __version__ says 2.0.0
         "runtime_s": round(runtime, 1),
         "solution_file": final.name,
         "frontier": parse_solution_file(final),

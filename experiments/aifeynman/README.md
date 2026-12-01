@@ -8,13 +8,13 @@ Inputs are built from the locally rebuilt epoch table by `prepare_pilot_inputs.p
 
 | Run | Inputs | Operations | BF_try_time | polyfit_deg | NN_epochs | Runtime | In sample (arcmin) | Held out (arcmin) |
 |---|---|---|---:|---:|---:|---:|---:|---:|
-| `phases_20s` (Table 2) | sidereal phase, synodic phase | 14ops.txt | 20 s | 3 | 200 | 12 min | 580.87 [532.25, 601.79] | 2694.14 [2690.12, 2698.09] |
+| `phases_20s` (Table 2) | sidereal phase, synodic phase | 14ops.txt | 20 s | 3 | 200 | 12 min | 623.25 [537.92, 650.80] | 1101.98 [1098.08, 1114.80] |
 | `time_300s` | time | 19ops.txt | 300 s | 4 | 4000 | 90 min | 675.44 [656.80, 715.91] | 1065.01 [1060.74, 1066.97] |
 | `time_120s` | time | 14ops.txt | 120 s | 3 | 1000 | 36 min | 685.05 [646.29, 712.91] | 1038.82 [1016.92, 1081.32] |
 
-The reported expression of a run is the one with the lowest training error among the expressions on its Pareto frontier that evaluate to finite values on both splits. For `phases_20s` it is `log(666*exp(pi - (x1 - 1)))`, a constant in disguise at 28.9 bits, and the next expression on the frontier, `tan(-0.062 + sin(x0))`, gives 623.25 in sample and 1102.34 held out. For `time_300s` it is `asin(0.719103162249*sin(exp(sqrt(x0)/atan(1))))` at 73.0 bits, and for `time_120s` it is `asin(0.967182888539*cos(x0*exp(exp(cos(cos(x0))))))` at 58.1 bits.
+The reported expression of a run is the one with the lowest training error among the expressions on its Pareto frontier that evaluate to finite values on both splits. For `phases_20s` it is `tan(-0.062 + sin(x0))` at 50.5 bits, a function of the sidereal phase alone. The `phases_20s` run was repeated on the epoch table after the morning and evening assignment of the reduction (`../../docs/historical.md`), so its inputs moved by up to a day and two more held-out epochs exist. Its frontier differs from the one behind the paper, which selected `log(666*exp(pi - (x1 - 1)))`, a constant in disguise at 28.9 bits, with 580.87 [532.25, 601.79] in sample and 2694.14 [2690.12, 2698.09] held out; the earlier frontier's `tan(-0.062 + sin(x0))` gave 623.25 and 1102.34. The `time_300s` and `time_120s` runs predate the correction and were not repeated. For `time_300s` it is `asin(0.719103162249*sin(exp(sqrt(x0)/atan(1))))` at 73.0 bits, and for `time_120s` it is `asin(0.967182888539*cos(x0*exp(exp(cos(cos(x0))))))` at 58.1 bits.
 
-The constant control has 714.09 arcmin in sample and 966.14 held out. With the periods supplied, AI Feynman fits the training years slightly better than the constant and extrapolates worse, and with time only it does neither. The phase run had a much smaller search budget than the time-only runs because of the submission deadline, and rerunning it at the larger budget is on the list for the next version. All numbers are single runs.
+The constant control has 714.09 arcmin in sample and 966.14 held out. With the periods supplied, AI Feynman fits the training years slightly better than the constant and extrapolates worse, and with time only (before the correction) it does neither. The phase run had a much smaller search budget than the time-only runs because of the submission deadline, and rerunning it at the larger budget is on the list for the next version. All numbers are single runs.
 
 ## Scoring
 
