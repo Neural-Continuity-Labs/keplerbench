@@ -88,11 +88,11 @@ FLEXIBLE = ["epicycle_K25_saturated", "gp_quasiperiodic",
 
 # Table 2 of the paper at split 1594, (in sample, held out) in arcmin.
 TABLE2 = {
-    "modern_unfitted": (3.95, 3.48),
-    "kepler6": (2.66, 13.31),
-    "epicycle_K25_saturated": (4.02, 731.19),
-    "gp_quasiperiodic": (0.72, 1173.95),
-    "frequency_lattice_ridge_control": (4.80, 1266.51),
+    "modern_unfitted": (2.16, 2.81),
+    "kepler6": (1.59, 1.33),
+    "epicycle_K25_saturated": (6.90, 1313.24),
+    "gp_quasiperiodic": (0.67, 1173.90),
+    "frequency_lattice_ridge_control": (4.30, 1296.09),
     "control_mean": (714.09, 966.14),
 }
 # Same tolerance as the Table 2 contract test: half a unit in the last printed
@@ -314,6 +314,12 @@ def persistence_statement(splits, checks):
                          "out at " + ", ".join(map(str, bad_e)))
         sent.append("The ordering does not persist at every cutoff: "
                     + "; ".join(parts) + ".")
+        if all_ellipse:
+            sent.append(
+                f"The fitted ellipse ({min(kep):.2f} to {max(kep):.2f} arcmin) "
+                f"beats every flexible fit held out at every cutoff from {yr}, "
+                f"by a factor of at least {min(ratios):.0f}; the oracle has "
+                f"{min(orc):.2f} to {max(orc):.2f} arcmin.")
     gp_in = all(checks[str(y)]["gp_best_in_sample"] for y in years)
     near = []
     for y in years:
@@ -341,9 +347,10 @@ def persistence_statement(splits, checks):
     y_hi = years[int(np.argmax(kep))]
     flex_orders = {tuple(k for k in checks[str(y)]["held_out_rank"]
                          if k in FLEXIBLE) for y in years}
+    robust = ("the two headline relations are robust" if all_oracle and all_ellipse
+              else "the ellipse's lead over the flexible fits is robust")
     tail = (", and the order among the flexible fits changes from cutoff to "
-            "cutoff, so the two headline relations are robust but the full "
-            "ranking is not") if len(flex_orders) > 1 else ""
+            f"cutoff, so {robust} but the full ranking is not") if len(flex_orders) > 1 else ""
     sent.append(f"The ellipse's own held-out median is not stable across "
                 f"cutoffs, lowest at {y_lo} and highest at {y_hi}{tail}.")
     if failed:

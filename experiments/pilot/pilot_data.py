@@ -2,8 +2,9 @@
 
 The epoch table is rebuilt locally by `keplerbench fetch-historical`, which
 downloads Pafko's transcription and applies the reduction documented in
-docs/historical.md: the Julian day is Pafko's day count (column 14) plus
-1721048.0, repeat readings at one timestamp become their median, and timestamps
+docs/historical.md: the stamped Julian day is Pafko's day count (column 14)
+plus 1721048.0, each reading then gets a morning or evening assignment
+(-12, 0, +12 or +24 hours) from its Day and Time strings, repeat readings at one timestamp become their median, and timestamps
 whose readings spread by more than one degree are dropped. This module reads
 that table and adds the training-window gross-error detector used for the
 published census and the deletion robustness check.
@@ -12,22 +13,28 @@ DATE CONVENTION. Column 14 satisfies, to 4.66e-10 day on every row,
 
     col14 + 1721048.0 == julian_calendar_to_jd(year, month, day, hour, minute)
 
-with the raw Julian-calendar date columns, minute column included. Pafko's
+with the raw Julian-calendar date columns, minute column included, which is
+the written hour read as a morning hour; the morning and evening assignment
+of keplerbench.historical.tycho is applied after it. Pafko's
 decimal-date column is not used: it derives from a day column that already
 carries the 10 day Gregorian shift, so anchoring it on the Julian New Year
 applies the shift twice and runs about 10 days late. The convention is decided
 by an external, never-fitted reference: the median absolute error of unfitted
-modern elements against these declinations with every timestamp shifted by
-s days is
+modern elements against these declinations (after the morning and evening
+assignment) with every timestamp shifted by s days is
 
-    s = -10 : 53.65 arcmin      s = -1 : 8.62 arcmin
-    s =   0 :  3.65 arcmin      s = +1 : 4.79 arcmin
-    s = +10 : 51.46 arcmin
+    s = -10   : 51.31 arcmin      s = -1   : 6.60 arcmin
+    s = -0.5  :  4.06 arcmin      s =  0   : 2.39 arcmin
+    s = +0.5  :  4.44 arcmin      s = +1   : 7.02 arcmin
+    s = +10   : 53.08 arcmin
 
-and s = 0 is the argmin by more than a factor of 13. run_pilot.py recomputes
+and s = 0 is the argmin, by a factor of 1.7 over the half-day shifts and of
+more than 20 over the ten-day ones. Before the assignment, when every hour was
+read as a morning hour, the whole-day rows alone could not see the 12 hour
+error. run_pilot.py recomputes
 this table into results.json["data"]["shift_decision_table"].
 
-OUTLIER PROTOCOL. The headline analysis DELETES NOTHING: all 354 epochs enter
+OUTLIER PROTOCOL. The headline analysis DELETES NOTHING: all 356 epochs enter
 train and test, and gross errors are handled in the loss (Huber, f_scale 5
 arcmin), not by deletion. A detector is still computed, as a published census
 and as a robustness check only, and it is computed on the TRAINING WINDOW
@@ -155,7 +162,7 @@ def local_robust_outliers(jd, dec, candidates, window_days=45.0, degree=2,
 
 
 def build(split_year=1594):
-    """All 354 epochs, nothing deleted.
+    """All 356 epochs, nothing deleted.
 
     `keep` is all True by design. `outlier` is the diagnostic
     flag of the training-window detector, published as a census and used only

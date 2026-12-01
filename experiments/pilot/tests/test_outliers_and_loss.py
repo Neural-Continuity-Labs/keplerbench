@@ -63,12 +63,12 @@ def test_detector_deletes_good_observations(built, modern_resid):
 
 
 def test_repeat_rows_within_an_epoch_do_not_remove_sign_errors(built):
-    """The 1593 pair at JD 2303244.79 and .83 is one night, one hour apart, with
+    """The 1593 pair at JD 2303245.29 and .33 is one night, one hour apart, with
     opposite signs. Grouping on rounded JD keeps them separate, which is
     correct, and means grouping cannot be relied on to clean the record."""
     jd, dec = built["jd"], built["dec"]
-    i = np.argmin(np.abs(jd - 2303244.7917))
-    j = np.argmin(np.abs(jd - 2303244.8333))
+    i = np.argmin(np.abs(jd - 2303245.2917))
+    j = np.argmin(np.abs(jd - 2303245.3333))
     assert i != j
     assert np.degrees(dec[i]) * np.degrees(dec[j]) < 0
     assert abs(abs(np.degrees(dec[i])) - abs(np.degrees(dec[j]))) < 0.05

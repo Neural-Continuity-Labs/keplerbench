@@ -183,15 +183,19 @@ def test_wrong_epoch_is_rejected_by_an_external_ephemeris(ephem, split, modern,
 
 
 def test_zero_shift_is_the_argmin(ephem, split, modern):
-    """A4. Of the five candidate offsets, the pilot's convention is best."""
+    """A4. Of the seven candidate offsets, the pilot's convention is best. The
+    half-day rows test the morning and evening assignment: a uniform 12 hour
+    error, the defect of the reduction before it, would make one of them win."""
     el, jd, dec = modern, split["jd"], split["dec"]
     scores = {}
-    for s in (-10.0, -1.0, 0.0, 1.0, 10.0):
+    for s in (-10.0, -1.0, -0.5, 0.0, 0.5, 1.0, 10.0):
         p = ephem.predicted_declination(jd + s, el["a"], el["e"], el["inc"],
                                         el["node"], el["argp"], el["M0"],
                                         split["jd_ref"])
         scores[s] = medae((dec - p) / ephem.ARCMIN)
     best = min(scores, key=scores.get)
     assert best == 0.0, f"best offset was {best:+g} day, scores {scores}"
+    assert min(scores[-0.5], scores[0.5]) / scores[0.0] > S.HALF_DAY_MARGIN, (
+        f"half-day margin only {min(scores[-0.5], scores[0.5]) / scores[0.0]:.2f}x")
     assert scores[10.0] / scores[0.0] > 5.0, (
         f"decision margin only {scores[10.0] / scores[0.0]:.1f}x")

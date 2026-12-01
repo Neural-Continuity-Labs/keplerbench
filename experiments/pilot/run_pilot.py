@@ -321,11 +321,11 @@ def main():
     uy, cy = np.unique(years, return_counts=True)
 
     shift_table = {}
-    for s in (-10.0, -1.0, 0.0, 1.0, 10.0):
+    for s in (-10.0, -1.0, -0.5, 0.0, 0.5, 1.0, 10.0):
         ps = E.predicted_declination(jd + s, el["a"], el["e"], el["inc"],
                                      el["node"], el["argp"], el["M0"], jd_ref)
         rs = (dec - ps) / E.ARCMIN
-        shift_table[f"{s:+.0f}"] = dict(
+        shift_table[f"{s:+g}"] = dict(
             medae=float(np.median(np.abs(rs))),
             frac_within_10_arcmin=float(np.mean(np.abs(rs) < 10.0)))
 
@@ -335,7 +335,7 @@ def main():
         n_raw_rows=D["meta"]["n_rows"], n_epochs=D["meta"]["n_epochs"],
         n_dropped_internal_spread=D["meta"]["n_dropped_spread"],
         n_deleted=0,
-        deletion_protocol=("The headline analysis deletes nothing. All 354 "
+        deletion_protocol=(f"The headline analysis deletes nothing. All {len(jd)} "
                            "epochs enter train and test and gross errors are "
                            "handled by the Huber loss. A deletion variant is "
                            "reported as a robustness check only."),
@@ -369,11 +369,18 @@ def main():
             "0.0410 day, 59 minutes. A loader that anchors Pafko's decimal "
             "date on the Julian New Year, although Pafko already applied the "
             "10 day Gregorian shift, runs a median 9.75 days late, range "
-            "9.50 to 10.25; that convention is not used here."),
+            "9.50 to 10.25; that convention is not used here. Since the "
+            "half-day correction, each reading then gets a morning or evening "
+            "assignment from its Day and Time strings (-12, 0, +12 or +24 "
+            "hours, rules in keplerbench.historical.tycho), because Pafko's "
+            "day count reads every written hour as a morning hour although "
+            "most of Tycho's hours are evening hours counted from noon."),
         shift_decision_table=dict(
             note=("Median absolute error of the unfitted modern elements with "
                   "every timestamp shifted by s days. The convention is decided "
-                  "by this table, not by the arithmetic argument."),
+                  "by this table, not by the arithmetic argument. The half-day "
+                  "rows test the morning and evening assignment: a uniform "
+                  "error of 12 hours would make one of them win."),
             by_shift_days=shift_table),
         gross_error_census=dict(
             criterion="abs residual against unfitted modern elements above 60 arcmin",
@@ -384,7 +391,7 @@ def main():
             train_sse_share_of_gross=float(
                 np.sum(rm[tr & gross] ** 2) / np.sum(rm[tr] ** 2)),
             train_row_share_of_gross=float(np.mean(gross[tr])),
-            note=("18 gross errors, 9 of them outright north to south sign "
+            note=(f"{int(gross.sum())} gross errors, {int(flip.sum())} of them outright north to south sign "
                   "flips; the rest are large errors of other kinds. The "
                   "declination column is internally consistent with the sign "
                   "column on all 923 rows, so these are source or "
@@ -823,7 +830,8 @@ def main():
         source="results.robust_huber.models",
         protocol=("Matched: every model in this table is fitted under the same "
                   "Huber loss on jd < 2303266.5 and scored by the same "
-                  "statistics on jd >= 2303266.5. Bucket H3 has n = 7 and "
+                  "statistics on jd >= 2303266.5. Bucket H3 has n = "
+                  f"{int(((horizon >= 2 * P_SYN) & (horizon < 3 * P_SYN)).sum())} and "
                   "carries no median by the reporting rule."),
         table=hb, paired_tests=paired, by_campaign=campaign_table,
         held_out_by_epoch=held_out_by_epoch,
@@ -969,7 +977,7 @@ def main():
         note=("Known-truth recovery on the exact Tycho sampling. Declinations "
               "come from modern elements at jd_ref. The altitude term is "
               "estimated on non-gross training epochs only. Gross injections "
-              "use the actual observed-minus-modern residual at the same 18 "
+              f"use the actual observed-minus-modern residual at the same {int(gross.sum())} "
               "gross epochs. Condition v is exactly the observed declination "
               "vector and must reproduce the real-data held-out result."),
         loss="huber", f_scale_arcmin=F_SCALE,
@@ -1021,7 +1029,7 @@ def main():
     ri_d = (dec[kept & tr] - models.predict_kepler(jd[kept & tr], fit_del)) / E.ARCMIN
     ro_d = (dec_te - models.predict_kepler(jd_te, fit_del)) / E.ARCMIN
     R["deletion_robustness_check"] = dict(
-        note=("The 11 epochs flagged by the training window "
+        note=(f"The {int(flag.sum())} epochs flagged by the training window "
               "detector are deleted and the headline Keplerian fit is repeated "
               "under the same Huber loss. Reported beside the no-deletion "
               "numbers; the headline deletes nothing."),

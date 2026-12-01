@@ -69,7 +69,7 @@ def test_old_bins_are_unusable(split, results):
 
 def test_test_window_is_three_campaigns(ephem, split):
     """The paper must not describe the test period as a uniform 1594 to 1600
-    span. It is 1594 n=5, 1595 n=54, 1596 n=20, 1600 n=7, with nothing deleted."""
+    span. It is 1594 n=5, 1595 n=56, 1596 n=20, 1600 n=7, with nothing deleted."""
     years = []
     for x in split["jd_te"]:
         y = 1580
@@ -78,7 +78,7 @@ def test_test_window_is_three_campaigns(ephem, split):
         years.append(y)
     u, c = np.unique(years, return_counts=True)
     got = dict(zip(u.tolist(), c.tolist()))
-    assert got == {1594: 5, 1595: 54, 1596: 20, 1600: 7}, got
+    assert got == {1594: 5, 1595: 56, 1596: 20, 1600: 7}, got
 
 
 # ---------------------------------------------------------------- leakage
