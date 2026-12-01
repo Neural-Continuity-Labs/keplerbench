@@ -9,44 +9,44 @@
   "seed": 23,
   "selection_rule": "lowest training error among expressions finite on both splits",
   "selected": {
-    "expr": "tan(-0.062051713966+sin(x0))",
-    "complexity_bits": 50.49660819906196,
-    "complexity_bits_recomputed": 50.49660819906196,
-    "train": 623.2522842795306,
+    "expr": "tan(-0.092109112768+sin(x0))",
+    "complexity_bits": 51.06648103432259,
+    "complexity_bits_recomputed": 51.06648103432259,
+    "train": 616.9878787010937,
     "train_ci95": [
-      537.92,
-      650.8
+      531.18,
+      637.02
     ],
-    "heldout": 1101.9836962786537,
+    "heldout": 1106.1471335473202,
     "heldout_ci95": [
-      1098.08,
-      1114.8
+      1102.06,
+      1124.32
     ]
   },
   "frontier": [
     {
-      "expr": "tan(-0.062051713966+sin(x0))",
-      "complexity_bits": 50.49660819906196,
-      "complexity_bits_recomputed": 50.49660819906196,
-      "train": 623.2522842795306,
+      "expr": "tan(-0.092109112768+sin(x0))",
+      "complexity_bits": 51.06648103432259,
+      "complexity_bits_recomputed": 51.06648103432259,
+      "train": 616.9878787010937,
       "train_ci95": [
-        537.92,
-        650.8
+        531.18,
+        637.02
       ],
-      "heldout": 1101.9836962786537,
+      "heldout": 1106.1471335473202,
       "heldout_ci95": [
-        1098.08,
-        1114.8
+        1102.06,
+        1124.32
       ]
     },
     {
-      "expr": "asin(0.000000030735*sqrt(exp(x1)))",
-      "complexity_bits": 39.0612260587215,
-      "complexity_bits_recomputed": 39.0612260587215,
-      "train": 671.1493331438227,
+      "expr": "asin(-0.092347057415+sin(x0))",
+      "complexity_bits": 28.706410015526952,
+      "complexity_bits_recomputed": 28.706410015526952,
+      "train": NaN,
       "train_ci95": [
-        626.29,
-        719.48
+        NaN,
+        NaN
       ],
       "heldout": NaN,
       "heldout_ci95": [
@@ -55,30 +55,24 @@
       ]
     },
     {
-      "expr": "sqrt(-666.000000000000*(cos(cos(x0))-1))",
-      "complexity_bits": 36.27286090669611,
-      "complexity_bits_recomputed": 36.27286090669611,
-      "train": 725.2874355784681,
+      "expr": "asin(-0.694645329451+cos(x1))",
+      "complexity_bits": 53.98134179116094,
+      "complexity_bits_recomputed": 53.98134179116094,
+      "train": NaN,
       "train_ci95": [
-        527.22,
-        862.61
+        NaN,
+        NaN
       ],
-      "heldout": 235.497193520301,
+      "heldout": NaN,
       "heldout_ci95": [
-        224.98,
-        355.75
+        NaN,
+        NaN
       ]
     },
     {
-      "expr": "atan(666.000000000000+(sin(pi))**(-1))",
-      "complexity_bits": 10.0,
-      "complexity_bits_recomputed": 10.0,
-      "error": "Unsupported by <class 'sympy.printing.numpy.NumPyPrinter'>: <class 'sympy.calcul"
-    },
-    {
-      "expr": "asin(-0.159260986566+cos((x1*cos(x1))))",
-      "complexity_bits": 55.46609860772291,
-      "complexity_bits_recomputed": 55.46609860772291,
+      "expr": "asin(-0.165579493836+cos((x1*cos(x1))))",
+      "complexity_bits": 55.522229721552776,
+      "complexity_bits_recomputed": 55.522229721552776,
       "train": NaN,
       "train_ci95": [
         NaN,

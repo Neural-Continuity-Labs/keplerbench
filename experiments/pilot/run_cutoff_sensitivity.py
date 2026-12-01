@@ -88,12 +88,12 @@ FLEXIBLE = ["epicycle_K25_saturated", "gp_quasiperiodic",
 
 # Table 2 of the paper at split 1594, (in sample, held out) in arcmin.
 TABLE2 = {
-    "modern_unfitted": (2.16, 2.81),
-    "kepler6": (1.59, 1.33),
-    "epicycle_K25_saturated": (6.90, 1313.24),
-    "gp_quasiperiodic": (0.67, 1173.90),
-    "frequency_lattice_ridge_control": (4.30, 1296.09),
-    "control_mean": (714.09, 966.14),
+    "modern_unfitted": (2.32, 2.59),
+    "kepler6": (1.65, 1.24),
+    "epicycle_K25_saturated": (3.52, 592.96),
+    "gp_quasiperiodic": (1.22, 829.46),
+    "frequency_lattice_ridge_control": (5.16, 1743.07),
+    "control_mean": (717.86, 971.47),
 }
 # Same tolerance as the Table 2 contract test: half a unit in the last printed
 # decimal plus 2e-5 relative, which covers the documented Gaussian-process

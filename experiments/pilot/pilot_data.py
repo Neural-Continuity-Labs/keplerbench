@@ -3,8 +3,10 @@
 The epoch table is rebuilt locally by `keplerbench fetch-historical`, which
 downloads Pafko's transcription and applies the reduction documented in
 docs/historical.md: the stamped Julian day is Pafko's day count (column 14)
-plus 1721048.0, each reading then gets a morning or evening assignment
-(-12, 0, +12 or +24 hours) from its Day and Time strings, repeat readings at one timestamp become their median, and timestamps
+plus 1721048.0, Gregorian dates (1600) move 10 days earlier, each reading
+then gets a morning or evening assignment (-12, 0, +12 or +24 hours) from its
+Day and Time strings and the date structure or is excluded when these cannot
+decide it, repeat readings at one timestamp become their median, and timestamps
 whose readings spread by more than one degree are dropped. This module reads
 that table and adds the training-window gross-error detector used for the
 published census and the deletion robustness check.
@@ -23,18 +25,18 @@ by an external, never-fitted reference: the median absolute error of unfitted
 modern elements against these declinations (after the morning and evening
 assignment) with every timestamp shifted by s days is
 
-    s = -10   : 51.31 arcmin      s = -1   : 6.60 arcmin
-    s = -0.5  :  4.06 arcmin      s =  0   : 2.39 arcmin
-    s = +0.5  :  4.44 arcmin      s = +1   : 7.02 arcmin
-    s = +10   : 53.08 arcmin
+    s = -10   : 51.09 arcmin      s = -1   : 5.90 arcmin
+    s = -0.5  :  3.91 arcmin      s =  0   : 2.41 arcmin
+    s = +0.5  :  4.24 arcmin      s = +1   : 6.86 arcmin
+    s = +10   : 48.84 arcmin
 
-and s = 0 is the argmin, by a factor of 1.7 over the half-day shifts and of
-more than 20 over the ten-day ones. Before the assignment, when every hour was
+and s = 0 is the argmin, by a factor of 1.6 over the half-day shifts and of
+about 20 over the ten-day ones. Before the assignment, when every hour was
 read as a morning hour, the whole-day rows alone could not see the 12 hour
 error. run_pilot.py recomputes
 this table into results.json["data"]["shift_decision_table"].
 
-OUTLIER PROTOCOL. The headline analysis DELETES NOTHING: all 356 epochs enter
+OUTLIER PROTOCOL. The headline analysis DELETES NOTHING: all 340 epochs enter
 train and test, and gross errors are handled in the loss (Huber, f_scale 5
 arcmin), not by deletion. A detector is still computed, as a published census
 and as a robustness check only, and it is computed on the TRAINING WINDOW
@@ -43,11 +45,10 @@ ONLY so that no test epoch is ever judged by its test-period neighbours.
 The detector is a robust local quadratic (window 45 days, at least 8
 neighbours, IRLS Huber weights at 5 arcmin, threshold 60 arcmin, iterated).
 Scored against the reference criterion "residual against unfitted modern
-elements above 60 arcmin" it reaches precision 0.909 and recall 0.556. Its
-recall ceiling is 0.833, because 3 of the 18 gross errors lie in the test
-window and are out of scope by construction; of the 15 in the training window
-5 are isolated epochs with fewer than 8 neighbours inside 45 days, which no
-local smoothness test can judge. That ceiling is the reason the headline
+elements above 60 arcmin" it reaches precision 1.0 and recall 0.688. All 16
+gross errors lie in the training window; 5 of them are isolated epochs with
+fewer than 8 neighbours inside 45 days, which no local smoothness test can
+judge. That limit is the reason the headline
 analysis handles gross errors in the loss instead of by deletion.
 """
 
@@ -162,7 +163,7 @@ def local_robust_outliers(jd, dec, candidates, window_days=45.0, degree=2,
 
 
 def build(split_year=1594):
-    """All 356 epochs, nothing deleted.
+    """All 340 epochs, nothing deleted.
 
     `keep` is all True by design. `outlier` is the diagnostic
     flag of the training-window detector, published as a census and used only

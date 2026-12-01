@@ -4,7 +4,7 @@ This is the only check in the pilot that is independent of every fitted model.
 If it fails, nothing downstream means anything, so the thresholds are stated
 explicitly rather than left implicit in a printed sanity line.
 
-Threshold I require: median absolute error at most 5.0 arcmin over all 356
+Threshold I require: median absolute error at most 5.0 arcmin over all 340
 epochs, with at least 85 percent of epochs inside 10 arcmin. Justification:
 Tycho's own repeat scatter is 2 to 4 arcmin, the JPL secular series extrapolated
 400 years back is good to roughly 1 to 2 arcmin on Mars, and the record carries
@@ -39,8 +39,8 @@ def test_C3_median_on_the_non_gross_subset(modern_resid, split):
 
 
 def test_gross_error_census(modern_resid, split):
-    """The census the paper must publish: 18 of 356 epochs exceed 60 arcmin,
-    15 of them in the training window, 9 of them outright sign flips."""
+    """The census the paper must publish: 16 of 340 epochs exceed 60 arcmin,
+    all of them in the training window, 9 of them outright sign flips."""
     big = np.abs(modern_resid) > S.GROSS_ARCMIN
     assert 14 <= int(big.sum()) <= 22, f"{int(big.sum())} gross epochs"
     assert int((big & split["tr_all"]).sum()) >= 10

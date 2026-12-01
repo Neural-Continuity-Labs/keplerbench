@@ -1,7 +1,7 @@
 """Table 2 of the paper is a test: every printed number must be reproduced.
 
-Values are the ones regenerated after the half-day timestamp correction of the
-reduction (two decimals); the paper's printed Table 2 predates it. The results
+Values are the ones regenerated after the half-day timestamp and 1600 calendar corrections of
+the reduction (two decimals); the paper's printed Table 2 predates it. The results
 fixture is results.json after a run, or the committed results_summary.json.
 """
 
@@ -12,14 +12,15 @@ import pytest
 
 TABLE2 = {
     # key in results.robust_huber.models: (dof, in-sample, in CI, held-out, out CI)
-    "modern_unfitted": (0, 2.16, (1.79, 2.49), 2.81, (2.42, 3.33)),
-    "kepler6": (6, 1.59, (1.41, 1.88), 1.33, (1.07, 1.72)),
-    "epicycle_K25_saturated": (25, 6.90, (5.48, 8.32), 1313.24, (1225.92, 1543.66)),
-    "gp_quasiperiodic": (121, 0.67, (0.50, 0.88), 1173.90, (1154.38, 1182.83)),
-    "frequency_lattice_ridge_control": (145, 4.30, (3.47, 5.13), 1296.09, (1203.84, 1310.64)),
-    "control_mean": (1, 714.09, (621.93, 761.32), 966.14, (960.26, 983.93)),
+    "modern_unfitted": (0, 2.32, (1.85, 2.60), 2.59, (2.23, 3.06)),
+    "kepler6": (6, 1.65, (1.41, 1.90), 1.24, (0.96, 1.63)),
+    "epicycle_K25_saturated": (25, 3.52, (2.88, 4.39), 592.96, (383.31, 717.75)),
+    "gp_quasiperiodic": (79, 1.22, (0.93, 1.63), 829.46, (808.63, 834.67)),
+    "frequency_lattice_ridge_control": (145, 5.16, (4.25, 6.10), 1743.07, (1336.63, 2694.13)),
+    "control_mean": (1, 717.86, (674.51, 777.41), 971.47, (965.68, 995.84)),
 }
-AIFEYNMAN_ROW = (623.25, (537.92, 650.80), 1101.98, (1098.08, 1114.80))
+
+AIFEYNMAN_ROW = (616.99, (531.18, 637.02), 1106.15, (1102.06, 1124.32))
 TOL_ABS = 0.0051   # half a unit in the last printed decimal, plus float slack
 TOL_REL = 2e-5     # the Gaussian process extrapolation moves at this level between runs on
                    # inputs that differ in the last bit; see the README on reproduction precision
@@ -53,11 +54,11 @@ def test_aifeynman_row(pilot_dir):
 
 def test_facts_quoted_in_the_text(results):
     d = results["data"]
-    assert d["n_epochs"] == 356 and d["n_train"] == 268 and d["n_test"] == 88
-    assert {int(k): v for k, v in d["test_year_composition"].items()} == {1594: 5, 1595: 56, 1596: 20, 1600: 7}
-    assert d["gross_error_census"]["n_gross"] == 18
+    assert d["n_epochs"] == 340 and d["n_train"] == 254 and d["n_test"] == 86
+    assert {int(k): v for k, v in d["test_year_composition"].items()} == {1594: 4, 1595: 55, 1596: 20, 1600: 7}
+    assert d["gross_error_census"]["n_gross"] == 16
     ra = results["refraction_analysis"]
-    assert round(ra["spearman_rho"], 2) == -0.17
+    assert round(ra["spearman_rho"], 2) == -0.19
     k6 = results["robust_huber"]["models"]["kepler6"]
     assert set(k6["degeneracy"]["strongest_pair"]) == {"a", "M0"} and round(k6["degeneracy"]["strongest_correlation"], 2) == 0.98
     assert results["runtime_seconds"] > 0

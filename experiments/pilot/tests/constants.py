@@ -32,16 +32,16 @@ TIME_IDENTITY_TOL_DAY = 1e-6          # A1
 DEC_IDENTITY_TOL_DEG = 1e-9           # A2
 UPSTREAM_SHIFT_RANGE_DAY = (9.4, 10.3)  # measured 9.50 to 10.25
 
-N_EPOCHS = 356                        # A3
-N_DROPPED_SPREAD = 4
+N_EPOCHS = 340                        # A3
+N_DROPPED_SPREAD = 3
 DEC_RANGE_DEG = (-27.975, 27.300)
 
 # ------------------------------------------------------------------- split
 SPLIT_YEAR = 1594
 SPLIT_JD = 2303266.5                  # F1
-N_TRAIN_NO_DELETION = 268
-N_TEST_NO_DELETION = 88
-JD_REF = 2301528.020835              # median of the 268 training epochs
+N_TRAIN_NO_DELETION = 254
+N_TEST_NO_DELETION = 86
+JD_REF = 2301513.58333               # median of the 254 training epochs
 TRAIN_END = 2303265.25
 
 P_SID = 686.9800
@@ -62,13 +62,13 @@ TWO_BODY_INVARIANT_TOL = 1e-10        # B8
 SOLAR_LONGITUDE_EQUINOX_TOL_DEG = 0.02  # B6
 
 # ------------------------------------------------ C: ephemeris validation
-EPHEM_MEDAE_ALL_MAX = 5.0             # C1, arcmin, measured 2.39
-EPHEM_FRAC_WITHIN_10_MIN = 0.85       # C2, measured 0.882
-EPHEM_MEDAE_CLEAN_MAX = 4.0           # C3, measured 1.93 / 2.67
+EPHEM_MEDAE_ALL_MAX = 5.0             # C1, arcmin, measured 2.41
+EPHEM_FRAC_WITHIN_10_MIN = 0.85       # C2, measured 0.906
+EPHEM_MEDAE_CLEAN_MAX = 4.0           # C3, measured 2.13 / 2.59
 GROSS_ARCMIN = 60.0                   # definition of a gross error
-SHIFT_10D_MEDAE_MIN = 30.0            # C4, measured 51.3 / 53.1
-SHIFT_1D_MEDAE_MIN = 4.5              # C5, measured 6.60 / 7.02
-HALF_DAY_MARGIN = 1.4                 # A4, half-day shift over zero shift, measured 1.70 (4.06 / 2.39)
+SHIFT_10D_MEDAE_MIN = 30.0            # C4, measured 51.1 / 48.8
+SHIFT_1D_MEDAE_MIN = 4.5              # C5, measured 5.90 / 6.86
+HALF_DAY_MARGIN = 1.4                 # A4, half-day shift over zero shift, measured 1.62 (3.91 / 2.41)
 LIGHT_TIME_EFFECT_ARCMIN = (0.05, 5.0)  # C6
 
 # ------------------------------------------------- D: synthetic recovery
@@ -93,9 +93,9 @@ KEPLER_E_TOL = 5e-3                   # E6
 KEPLER_INC_TOL_DEG = 0.05             # E7
 KEPLER_VARPI_TOL_DEG = 2.0            # E8
 GP_OUT_MEDAE_MIN = 300.0              # E9
-GP_IN_MEDAE_MAX = 3.0                 # E9, least-squares arm, measured 2.29 (1.71 before the half-day correction)
+GP_IN_MEDAE_MAX = 3.0                 # E9, least-squares arm, measured 2.03 (1.71 before the half-day correction)
 EPI25_OUT_MEDAE_MIN = 100.0           # E11
-EPI25_IN_MEDAE_MAX = 8.0              # E12, measured 6.90 (4.02 before the half-day correction)
+EPI25_IN_MEDAE_MAX = 5.0              # E12, measured 3.52
 CONTROL_OUT_MEDAE_MIN = 800.0         # E13
 RESTART_SPREAD_WRAPPED_MAX_RAD = 1e-3  # E16
 
@@ -105,7 +105,7 @@ DETECTOR_MIN_RECALL = 0.50
 
 # ------------------------------------------------------------- refraction
 ALT_BINS_DEG = [(0, 15), (15, 25), (25, 40), (40, 70)]
-REFRACTION_SPEARMAN_P_MAX = 0.01      # measured 2.2e-3
+REFRACTION_SPEARMAN_P_MAX = 0.01      # measured 6.4e-4
 
 # --------------------------------------------------------------- provenance
 BOOTSTRAP_SEED = 20260829
